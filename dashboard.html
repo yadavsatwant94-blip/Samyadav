@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P&L Intelligence Dashboard — MGM Muthu Hotels Group</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A84C;
+      --gold-light: #E8C97A;
+      --gold-pale: rgba(201,168,76,0.12);
+      --dark: #1A1A2E;
+      --deep: #16213E;
+      --mid: #0F3460;
+      --text: #F0EDE6;
+      --muted: #9A9590;
+      --card: rgba(255,255,255,0.04);
+      --border: rgba(201,168,76,0.18);
+      --border-hover: rgba(201,168,76,0.55);
+      --green: #4ade80;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --purple: #c084fc;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--dark); color: var(--text); line-height: 1.6; overflow-x: hidden; }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.85rem 2.5%;
+      background: rgba(22,21,46,0.97);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      gap: 1rem; flex-wrap: wrap;
+    }
+    .nav-logo { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--gold); font-weight: 700; white-space: nowrap; }
+    .nav-subtitle { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.5px; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .nav-back { color: var(--muted); text-decoration: none; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.5px; padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 0.4rem; transition: all 0.2s; white-space: nowrap; }
+    .nav-back:hover { color: var(--gold); border-color: var(--gold); }
+    .nav-badge { background: var(--gold-pale); border: 1px solid var(--border); color: var(--gold); font-size: 0.7rem; letter-spacing: 1.5px; text-transform: uppercase; padding: 0.3rem 0.8rem; border-radius: 2rem; font-weight: 600; white-space: nowrap; }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      background: var(--deep);
+      border-bottom: 1px solid var(--border);
+      padding: 1.1rem 2.5%;
+      display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 0.25rem; min-width: 140px; }
+    .filter-label { font-size: 0.68rem; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600; }
+    select {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.5rem 0.8rem;
+      border-radius: 0.4rem;
+      font-size: 0.83rem;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: auto;
+    }
+    select:hover, select:focus { border-color: var(--gold); }
+    select option { background: #1a1a2e; color: var(--text); }
+    .filter-sep { width: 1px; height: 48px; background: var(--border); margin: 0 0.3rem; }
+    .view-toggle { display: flex; gap: 0; }
+    .view-btn {
+      padding: 0.5rem 1rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--border); color: var(--muted); background: transparent;
+      font-family: 'Inter', sans-serif; transition: all 0.2s; letter-spacing: 0.3px;
+    }
+    .view-btn:first-child { border-radius: 0.4rem 0 0 0.4rem; }
+    .view-btn:last-child { border-radius: 0 0.4rem 0.4rem 0; border-left: none; }
+    .view-btn.active { background: var(--gold); color: var(--dark); border-color: var(--gold); }
+    .filter-apply {
+      padding: 0.5rem 1.4rem; background: var(--gold); color: var(--dark); border: none;
+      border-radius: 0.4rem; font-size: 0.83rem; font-weight: 700; cursor: pointer;
+      font-family: 'Inter', sans-serif; letter-spacing: 0.3px; transition: all 0.2s; margin-top: auto;
+    }
+    .filter-apply:hover { background: var(--gold-light); }
+
+    /* ── MAIN LAYOUT ── */
+    .main { padding: 1.8rem 2.5%; max-width: 1600px; margin: 0 auto; }
+
+    /* ── KPI CARDS ── */
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.6rem; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0.75rem; padding: 1.3rem 1.5rem; transition: all 0.3s;
+    }
+    .kpi-card:hover { border-color: var(--border-hover); }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-bottom: 0.4rem; }
+    .kpi-value { font-family: 'Playfair Display', serif; font-size: 1.7rem; font-weight: 700; color: var(--gold); line-height: 1; margin-bottom: 0.4rem; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+    .kpi-delta { font-size: 0.78rem; font-weight: 600; margin-top: 0.3rem; }
+    .kpi-delta.up { color: var(--green); }
+    .kpi-delta.down { color: var(--red); }
+    .kpi-delta.neutral { color: var(--muted); }
+
+    /* ── CHARTS ── */
+    .chart-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.2rem; margin-bottom: 1.2rem; }
+    .chart-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; margin-bottom: 1.2rem; }
+    .chart-row-full { margin-bottom: 1.2rem; }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0.75rem; padding: 1.4rem;
+    }
+    .chart-card-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.3rem; }
+    .chart-card-sub { font-size: 0.78rem; color: var(--muted); margin-bottom: 1.2rem; }
+    .chart-wrap { position: relative; }
+    .chart-wrap canvas { max-height: 280px; }
+    .chart-wrap-tall canvas { max-height: 220px; }
+    .chart-wrap-sm canvas { max-height: 200px; }
+
+    /* ── TABLE ── */
+    .table-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0.75rem; padding: 1.4rem; overflow-x: auto;
+    }
+    .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+    .table-title { font-family: 'Playfair Display', serif; font-size: 1.05rem; font-weight: 700; }
+    .table-sub { font-size: 0.78rem; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 900px; }
+    th {
+      text-align: right; padding: 0.6rem 0.7rem;
+      font-size: 0.68rem; color: var(--gold); letter-spacing: 1px; text-transform: uppercase;
+      font-weight: 600; border-bottom: 1px solid var(--border);
+    }
+    th:first-child { text-align: left; }
+    td { text-align: right; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(201,168,76,0.07); color: var(--muted); }
+    td:first-child { text-align: left; color: var(--text); font-weight: 500; }
+    tr:hover td { background: rgba(201,168,76,0.04); }
+    .td-total { color: var(--gold); font-weight: 600; }
+    .td-up { color: var(--green); }
+    .td-down { color: var(--red); }
+    .region-header td { background: rgba(201,168,76,0.06); color: var(--gold); font-weight: 700; font-size: 0.78rem; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ── SUMMARY PANEL ── */
+    .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+    .summary-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 0.75rem; padding: 1.2rem 1.4rem;
+    }
+    .summary-region { font-size: 0.68rem; color: var(--gold); letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600; margin-bottom: 0.4rem; }
+    .summary-rev { font-family: 'Playfair Display', serif; font-size: 1.45rem; color: var(--text); font-weight: 700; margin-bottom: 0.2rem; }
+    .summary-gop { font-size: 0.82rem; color: var(--muted); }
+    .summary-gop span { color: var(--green); font-weight: 600; }
+    .summary-hotels { font-size: 0.75rem; color: var(--muted); margin-top: 0.4rem; }
+
+    /* ── SECTION LABELS ── */
+    .section-label { font-size: 0.7rem; letter-spacing: 2.5px; text-transform: uppercase; color: var(--gold); font-weight: 600; margin-bottom: 0.8rem; }
+
+    /* ── FOOTER ── */
+    footer { text-align: center; padding: 1.5rem 2.5%; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); margin-top: 2rem; }
+    footer .gold { color: var(--gold); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      .chart-row { grid-template-columns: 1fr; }
+      .chart-row-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .filter-bar { gap: 0.7rem; }
+      .filter-sep { display: none; }
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <div>
+    <div class="nav-logo">P&L Intelligence Dashboard</div>
+    <div class="nav-subtitle">MGM Muthu Hotels Group · 14-Year Business Performance</div>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">Live Demo Data</span>
+    <a href="index.html" class="nav-back">← Portfolio</a>
+  </div>
+</nav>
+
+<!-- ── FILTER BAR ── -->
+<div class="filter-bar" id="filterBar">
+  <div class="filter-group">
+    <span class="filter-label">Region</span>
+    <select id="f-region">
+      <option value="ALL">All Regions</option>
+      <option value="Portugal">Portugal</option>
+      <option value="Spain">Spain</option>
+      <option value="UK">United Kingdom</option>
+      <option value="Africa">Africa</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Hotel</span>
+    <select id="f-hotel">
+      <option value="ALL">All Hotels</option>
+    </select>
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">Year</span>
+    <select id="f-year"></select>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">Month</span>
+    <select id="f-month">
+      <option value="ALL">Full Year</option>
+      <option value="0">January</option>
+      <option value="1">February</option>
+      <option value="2">March</option>
+      <option value="3">April</option>
+      <option value="4">May</option>
+      <option value="5">June</option>
+      <option value="6">July</option>
+      <option value="7">August</option>
+      <option value="8">September</option>
+      <option value="9">October</option>
+      <option value="10">November</option>
+      <option value="11">December</option>
+    </select>
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">P&L Parameter</span>
+    <select id="f-param">
+      <option value="totalRevenue">Total Revenue</option>
+      <option value="roomsRevenue">Rooms Revenue</option>
+      <option value="fbRevenue">F&B Revenue</option>
+      <option value="otherRevenue">Other Revenue</option>
+      <option value="grossProfit">Gross Profit</option>
+      <option value="payroll">Payroll & Related</option>
+      <option value="operatingCosts">Other Operating Costs</option>
+      <option value="gop">GOP (Gross Operating Profit)</option>
+      <option value="gopPct">GOP %</option>
+      <option value="ebitda">EBITDA</option>
+      <option value="ebitdaPct">EBITDA %</option>
+    </select>
+  </div>
+  <div class="filter-sep"></div>
+  <div class="filter-group">
+    <span class="filter-label">View</span>
+    <div class="view-toggle">
+      <button class="view-btn active" id="btn-monthly" onclick="setView('monthly')">Monthly</button>
+      <button class="view-btn" id="btn-annual" onclick="setView('annual')">Annual</button>
+    </div>
+  </div>
+  <button class="filter-apply" onclick="applyFilters()">Apply</button>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+
+  <!-- KPI CARDS -->
+  <div class="section-label" id="kpi-context-label">Group Performance Overview</div>
+  <div class="kpi-row" id="kpiRow">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value" id="kpi-revenue">—</div>
+      <div class="kpi-sub" id="kpi-revenue-sub">Loading…</div>
+      <div class="kpi-delta" id="kpi-revenue-delta"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Gross Operating Profit</div>
+      <div class="kpi-value" id="kpi-gop">—</div>
+      <div class="kpi-sub" id="kpi-gop-sub">Loading…</div>
+      <div class="kpi-delta" id="kpi-gop-delta"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">GOP Margin</div>
+      <div class="kpi-value" id="kpi-gop-pct">—</div>
+      <div class="kpi-sub">Gross Operating Profit %</div>
+      <div class="kpi-delta" id="kpi-gop-pct-delta"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">EBITDA</div>
+      <div class="kpi-value" id="kpi-ebitda">—</div>
+      <div class="kpi-sub" id="kpi-ebitda-sub">Loading…</div>
+      <div class="kpi-delta" id="kpi-ebitda-delta"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Rooms Revenue</div>
+      <div class="kpi-value" id="kpi-rooms">—</div>
+      <div class="kpi-sub" id="kpi-rooms-sub">Loading…</div>
+      <div class="kpi-delta" id="kpi-rooms-delta"></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">YoY Revenue Growth</div>
+      <div class="kpi-value" id="kpi-yoy">—</div>
+      <div class="kpi-sub" id="kpi-yoy-sub">vs Prior Year</div>
+      <div class="kpi-delta" id="kpi-yoy-delta"></div>
+    </div>
+  </div>
+
+  <!-- REGIONAL SUMMARY CARDS -->
+  <div class="section-label">Regional P&L Summary</div>
+  <div class="summary-row" id="summaryRow"></div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-card-title" id="chart1-title">Monthly Revenue Performance</div>
+      <div class="chart-card-sub" id="chart1-sub">Current year vs prior year — all properties</div>
+      <div class="chart-wrap"><canvas id="chart-trend"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title">P&L Composition</div>
+      <div class="chart-card-sub" id="chart2-sub">Revenue breakdown by category</div>
+      <div class="chart-wrap chart-wrap-sm"><canvas id="chart-donut"></canvas></div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-card-title" id="chart3-title">Hotel Comparison</div>
+      <div class="chart-card-sub" id="chart3-sub">Selected parameter vs all hotels</div>
+      <div class="chart-wrap"><canvas id="chart-hotels"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-title">14-Year GOP Trend</div>
+      <div class="chart-card-sub">Annual GOP % evolution (2011–2024)</div>
+      <div class="chart-wrap"><canvas id="chart-history"></canvas></div>
+    </div>
+  </div>
+
+  <!-- FULL WIDTH: 14-YEAR REVENUE TREND -->
+  <div class="chart-row-full">
+    <div class="chart-card">
+      <div class="chart-card-title" id="chart5-title">14-Year Annual Revenue Trend</div>
+      <div class="chart-card-sub">Group total revenue by region — 2011 to 2024</div>
+      <div class="chart-wrap"><canvas id="chart-annual-trend" style="max-height:220px;"></canvas></div>
+    </div>
+  </div>
+
+  <!-- P&L DATA TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="table-title" id="table-title">P&L Detail — All Hotels</div>
+        <div class="table-sub" id="table-sub">Monthly breakdown · Figures in €000s</div>
+      </div>
+    </div>
+    <table id="plTable">
+      <thead id="plHead"></thead>
+      <tbody id="plBody"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  <p>© 2026 <span class="gold">Satwant (Sam) Yadav</span> · P&L Business Intelligence Dashboard · MGM Muthu Hotels Group · <span class="gold">Demo Data</span> — Replace with actual figures</p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   DATA ENGINE
+═══════════════════════════════════════════════════════ */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const YEARS = Array.from({length:14}, (_,i) => 2011+i); // 2011-2024
+
+const HOTELS = {
+  Portugal: ['Muthu Orquídea (Madeira)', 'Muthu Regency Lisbon', 'Muthu Algarve Beach', 'Muthu Sintra Resort'],
+  Spain:    ['Muthu Playa Blanca', 'Muthu Fuerteventura', 'Muthu Tenerife'],
+  UK:       ['Muthu Clumber Park', 'Muthu Cameron House', 'Muthu Royal Highland', 'Muthu London Bridge'],
+  Africa:   ['Muthu Nairobi', 'Muthu Mombasa', 'Muthu Cape Town']
+};
+
+const REGION_COLORS = {
+  Portugal: '#C9A84C',
+  Spain:    '#60a5fa',
+  UK:       '#4ade80',
+  Africa:   '#c084fc'
+};
+
+// Monthly seasonality factor per region (0=Jan … 11=Dec)
+const SEASON = {
+  Portugal: [0.52,0.53,0.65,0.78,0.92,1.15,1.35,1.45,1.22,0.87,0.58,0.52],
+  Spain:    [0.68,0.70,0.76,0.88,0.98,1.18,1.38,1.48,1.22,0.90,0.65,0.60],
+  UK:       [0.58,0.60,0.72,0.88,1.02,1.12,1.22,1.18,1.05,0.88,0.63,0.58],
+  Africa:   [0.88,0.92,0.96,1.06,1.00,0.78,0.74,0.80,0.96,1.06,1.00,0.88]
+};
+
+// Base monthly revenue (€000) at 2011 prices per hotel
+const BASE_REV = {
+  Portugal: [390,430,360,290],
+  Spain:    [480,400,360],
+  UK:       [260,320,200,380],
+  Africa:   [165,145,190]
+};
+
+// Year-on-year growth factors (index 0 = 2011 … 13 = 2024)
+const YEAR_FACTORS = [
+  1.000, 1.048, 1.095, 1.140, 1.190, 1.220,  // 2011-2016
+  1.260, 1.290, 1.305,                         // 2017-2019
+  0.620, 0.480,                                // 2020 COVID, 2021 bottom
+  1.080, 1.240, 1.320                          // 2022-2024 recovery
+];
+
+// P&L ratios (% of total revenue)
+function getPLRatios(region) {
+  const base = {
+    Portugal: { rooms:0.58, fb:0.28, other:0.14, cos:0.24, payroll:0.30, opex:0.17 },
+    Spain:    { rooms:0.60, fb:0.26, other:0.14, cos:0.22, payroll:0.28, opex:0.16 },
+    UK:       { rooms:0.55, fb:0.31, other:0.14, cos:0.26, payroll:0.33, opex:0.18 },
+    Africa:   { rooms:0.62, fb:0.24, other:0.14, cos:0.20, payroll:0.26, opex:0.15 }
+  };
+  return base[region] || base.Portugal;
+}
+
+// Seeded pseudo-random for reproducible variation
+function seededRand(seed) {
+  let s = seed;
+  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+
+// Build complete data for all hotels
+const DATA = {}; // DATA[region][hotel][yearIndex][monthIndex] = {totalRevenue, roomsRevenue, ...}
+
+let globalSeed = 42;
+const rng = seededRand(globalSeed);
+
+Object.entries(HOTELS).forEach(([region, hotels]) => {
+  DATA[region] = {};
+  const ratios = getPLRatios(region);
+  hotels.forEach((hotel, hi) => {
+    DATA[region][hotel] = [];
+    YEARS.forEach((year, yi) => {
+      const months = [];
+      MONTHS.forEach((_, mi) => {
+        const base = BASE_REV[region][hi];
+        const noise = 0.88 + rng() * 0.24; // ±12% random noise
+        const rev = Math.round(base * SEASON[region][mi] * YEAR_FACTORS[yi] * noise);
+        const r = ratios;
+        const rooms = Math.round(rev * r.rooms * (0.97 + rng()*0.06));
+        const fb    = Math.round(rev * r.fb    * (0.97 + rng()*0.06));
+        const other = rev - rooms - fb;
+        const cos   = Math.round(rev * r.cos   * (0.97 + rng()*0.06));
+        const gross = rev - cos;
+        const pay   = Math.round(rev * r.payroll * (0.97 + rng()*0.06));
+        const opex  = Math.round(rev * r.opex   * (0.97 + rng()*0.06));
+        const gop   = gross - pay - opex;
+        const depr  = Math.round(rev * 0.055);
+        const ebitda = gop + depr;
+        months.push({
+          totalRevenue: rev,
+          roomsRevenue: rooms,
+          fbRevenue: fb,
+          otherRevenue: Math.max(0, other),
+          costOfSales: cos,
+          grossProfit: gross,
+          payroll: pay,
+          operatingCosts: opex,
+          gop: gop,
+          gopPct: rev > 0 ? Math.round(gop/rev*1000)/10 : 0,
+          ebitda: ebitda,
+          ebitdaPct: rev > 0 ? Math.round(ebitda/rev*1000)/10 : 0
+        });
+      });
+      DATA[region][hotel].push(months);
+    });
+  });
+});
+
+/* ═══════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════ */
+function fmt(v, isPct=false) {
+  if (isPct) return v.toFixed(1) + '%';
+  if (Math.abs(v) >= 1000) return '€' + (v/1000).toFixed(1) + 'M';
+  return '€' + v.toFixed(0) + 'K';
+}
+function fmtRaw(v) {
+  return v.toLocaleString();
+}
+
+let currentView = 'monthly';
+function setView(v) {
+  currentView = v;
+  document.getElementById('btn-monthly').classList.toggle('active', v==='monthly');
+  document.getElementById('btn-annual').classList.toggle('active', v==='annual');
+}
+
+function getFilteredData() {
+  const region = document.getElementById('f-region').value;
+  const hotel  = document.getElementById('f-hotel').value;
+  const yearIdx = parseInt(document.getElementById('f-year').value);
+  const monthVal = document.getElementById('f-month').value;
+  const param  = document.getElementById('f-param').value;
+  const monthIdx = monthVal === 'ALL' ? null : parseInt(monthVal);
+  return { region, hotel, yearIdx, monthIdx, param };
+}
+
+function getRegions(region) {
+  return region === 'ALL' ? Object.keys(HOTELS) : [region];
+}
+function getHotels(region, hotel) {
+  const regions = getRegions(region);
+  const all = [];
+  regions.forEach(r => {
+    HOTELS[r].forEach(h => {
+      if (hotel === 'ALL' || h === hotel) all.push({region:r, hotel:h});
+    });
+  });
+  return all;
+}
+
+function sumParam(region, hotel, yearIdx, monthIdx, param) {
+  const isPct = param.endsWith('Pct');
+  if (isPct) {
+    // weighted average
+    const basePnl = param === 'gopPct' ? 'gop' : 'ebitda';
+    const vals = [];
+    if (monthIdx !== null) {
+      vals.push(DATA[region][hotel][yearIdx][monthIdx][param]);
+    } else {
+      MONTHS.forEach((_,mi) => vals.push(DATA[region][hotel][yearIdx][mi][param]));
+    }
+    return vals.reduce((a,b)=>a+b,0) / vals.length;
+  }
+  let total = 0;
+  if (monthIdx !== null) {
+    total = DATA[region][hotel][yearIdx][monthIdx][param];
+  } else {
+    MONTHS.forEach((_,mi) => { total += DATA[region][hotel][yearIdx][mi][param]; });
+  }
+  return total;
+}
+
+function sumForSelection(region, hotel, yearIdx, monthIdx, param) {
+  const units = getHotels(region, hotel);
+  const isPct = param.endsWith('Pct');
+  if (isPct) {
+    const vals = units.map(u => sumParam(u.region, u.hotel, yearIdx, monthIdx, param));
+    return vals.reduce((a,b)=>a+b,0) / vals.length;
+  }
+  return units.reduce((s,u) => s + sumParam(u.region, u.hotel, yearIdx, monthIdx, param), 0);
+}
+
+/* ═══════════════════════════════════════════════════════
+   FILTER HOTEL DROPDOWN
+═══════════════════════════════════════════════════════ */
+function populateHotelDropdown() {
+  const region = document.getElementById('f-region').value;
+  const sel = document.getElementById('f-hotel');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="ALL">All Hotels</option>';
+  const regions = region === 'ALL' ? Object.keys(HOTELS) : [region];
+  regions.forEach(r => {
+    const grp = document.createElement('optgroup');
+    grp.label = r;
+    HOTELS[r].forEach(h => {
+      const o = document.createElement('option');
+      o.value = h; o.textContent = h;
+      grp.appendChild(o);
+    });
+    sel.appendChild(grp);
+  });
+  // restore if still valid
+  const opts = Array.from(sel.options).map(o=>o.value);
+  sel.value = opts.includes(prev) ? prev : 'ALL';
+}
+
+document.getElementById('f-region').addEventListener('change', populateHotelDropdown);
+
+/* ═══════════════════════════════════════════════════════
+   CHART INSTANCES
+═══════════════════════════════════════════════════════ */
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+const CHART_DEFAULTS = {
+  color: '#9A9590',
+  plugins: {
+    legend: { labels: { color: '#9A9590', font: { family: 'Inter', size: 11 }, boxWidth: 12 } },
+    tooltip: { backgroundColor: '#0F3460', borderColor: '#C9A84C', borderWidth: 1,
+      titleColor: '#C9A84C', bodyColor: '#F0EDE6', callbacks: {} }
+  },
+  scales: {
+    x: { ticks: { color: '#9A9590', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(201,168,76,0.07)' } },
+    y: { ticks: { color: '#9A9590', font: { family: 'Inter', size: 11 } }, grid: { color: 'rgba(201,168,76,0.07)' } }
+  }
+};
+
+function makeChartOpts(extra={}) {
+  return {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { ...CHART_DEFAULTS.plugins, ...extra.plugins },
+    scales: extra.scales || CHART_DEFAULTS.scales,
+    ...extra
+  };
+}
+
+/* ═══════════════════════════════════════════════════════
+   RENDER FUNCTIONS
+═══════════════════════════════════════════════════════ */
+function renderKPIs(region, hotel, yearIdx, monthIdx, param) {
+  const cur = (p) => sumForSelection(region, hotel, yearIdx, monthIdx, p);
+  const prev = yearIdx > 0 ? (p) => sumForSelection(region, hotel, yearIdx-1, monthIdx, p) : null;
+
+  function kpi(id, valFn, subText, isPct=false) {
+    const v = cur(valFn);
+    document.getElementById('kpi-'+id).textContent = isPct ? v.toFixed(1)+'%' : fmt(v);
+    document.getElementById('kpi-'+id+'-sub').textContent = subText;
+    if (prev && document.getElementById('kpi-'+id+'-delta')) {
+      const pv = prev(valFn);
+      const diff = isPct ? (v - pv) : pv > 0 ? ((v-pv)/pv*100) : 0;
+      const el = document.getElementById('kpi-'+id+'-delta');
+      const sign = diff >= 0 ? '▲' : '▼';
+      el.textContent = sign + ' ' + Math.abs(diff).toFixed(1) + (isPct ? 'pp' : '%') + ' vs ' + YEARS[yearIdx-1];
+      el.className = 'kpi-delta ' + (diff >= 0 ? 'up' : 'down');
+    }
+  }
+
+  const yearLabel = YEARS[yearIdx];
+  const monthLabel = monthIdx !== null ? MONTHS[monthIdx] : 'Full Year';
+
+  kpi('revenue', 'totalRevenue', yearLabel + ' · ' + monthLabel);
+  kpi('gop', 'gop', 'Gross Operating Profit');
+  kpi('gop-pct', 'gopPct', 'GOP Margin', true);
+  kpi('ebitda', 'ebitda', 'Earnings Before Interest, Taxes, D&A');
+
+  const rooms = cur('roomsRevenue');
+  document.getElementById('kpi-rooms').textContent = fmt(rooms);
+  document.getElementById('kpi-rooms-sub').textContent = 'Rooms Revenue';
+
+  // YoY
+  if (yearIdx > 0) {
+    const curRev = cur('totalRevenue');
+    const prevRev = sumForSelection(region, hotel, yearIdx-1, monthIdx, 'totalRevenue');
+    const yoy = prevRev > 0 ? ((curRev-prevRev)/prevRev*100) : 0;
+    document.getElementById('kpi-yoy').textContent = (yoy>=0?'+':'')+yoy.toFixed(1)+'%';
+    document.getElementById('kpi-yoy-sub').textContent = 'vs ' + YEARS[yearIdx-1];
+    const el = document.getElementById('kpi-yoy-delta');
+    if (el) { el.textContent = fmt(curRev-prevRev) + ' absolute'; el.className = 'kpi-delta ' + (yoy>=0?'up':'down'); }
+    document.getElementById('kpi-yoy').style.color = yoy >= 0 ? '#4ade80' : '#f87171';
+  } else {
+    document.getElementById('kpi-yoy').textContent = 'N/A';
+    document.getElementById('kpi-yoy-sub').textContent = 'First year';
+  }
+}
+
+function renderRegionalSummary(yearIdx, monthIdx, param) {
+  const container = document.getElementById('summaryRow');
+  container.innerHTML = '';
+  Object.keys(HOTELS).forEach(r => {
+    const rev = sumForSelection(r, 'ALL', yearIdx, monthIdx, 'totalRevenue');
+    const gop = sumForSelection(r, 'ALL', yearIdx, monthIdx, 'gop');
+    const gopPct = rev > 0 ? (gop/rev*100).toFixed(1) : '0.0';
+    const card = document.createElement('div');
+    card.className = 'summary-card';
+    card.innerHTML = `
+      <div class="summary-region">${r} · ${HOTELS[r].length} Hotels</div>
+      <div class="summary-rev">${fmt(rev)}</div>
+      <div class="summary-gop">GOP: <span>${fmt(gop)} (${gopPct}%)</span></div>
+      <div class="summary-hotels">${HOTELS[r].join(' · ')}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderTrendChart(region, hotel, yearIdx, monthIdx, param) {
+  destroyChart('trend');
+  const ctx = document.getElementById('chart-trend').getContext('2d');
+  const isPct = param.endsWith('Pct');
+  const label = document.getElementById('f-param').selectedOptions[0].text;
+
+  if (currentView === 'monthly' || monthIdx !== null) {
+    // Show monthly values for selected year vs prior year
+    const curData = MONTHS.map((_,mi) => sumForSelection(region, hotel, yearIdx, mi, param));
+    const prvData = yearIdx > 0 ? MONTHS.map((_,mi) => sumForSelection(region, hotel, yearIdx-1, mi, param)) : null;
+
+    document.getElementById('chart1-title').textContent = `Monthly ${label} — ${YEARS[yearIdx]}`;
+    document.getElementById('chart1-sub').textContent = `vs ${YEARS[yearIdx-1] || 'N/A'} · ${region==='ALL'?'All Regions':region}`;
+
+    const datasets = [{
+      label: String(YEARS[yearIdx]), data: curData,
+      borderColor: '#C9A84C', backgroundColor: 'rgba(201,168,76,0.1)',
+      fill: true, tension: 0.4, pointRadius: 4, pointHoverRadius: 6
+    }];
+    if (prvData) datasets.push({
+      label: String(YEARS[yearIdx-1]), data: prvData,
+      borderColor: 'rgba(201,168,76,0.35)', backgroundColor: 'transparent',
+      borderDash: [6,3], fill: false, tension: 0.4, pointRadius: 3
+    });
+
+    charts['trend'] = new Chart(ctx, {
+      type: 'line',
+      data: { labels: MONTHS, datasets },
+      options: makeChartOpts({
+        plugins: { ...CHART_DEFAULTS.plugins, tooltip: { ...CHART_DEFAULTS.plugins.tooltip,
+          callbacks: { label: ctx => (isPct?ctx.raw.toFixed(1)+'%': fmt(ctx.raw)) + ' ' + ctx.dataset.label }
+        }},
+        scales: { ...CHART_DEFAULTS.scales,
+          y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+            callback: v => isPct ? v.toFixed(0)+'%' : fmt(v) }}
+        }
+      })
+    });
+  } else {
+    // Annual view: show all 14 years
+    const annualData = YEARS.map((_,yi) => sumForSelection(region, hotel, yi, null, param));
+    document.getElementById('chart1-title').textContent = `14-Year Annual ${label}`;
+    document.getElementById('chart1-sub').textContent = `2011–2024 · ${region==='ALL'?'All Regions':region}`;
+
+    charts['trend'] = new Chart(ctx, {
+      type: 'bar',
+      data: { labels: YEARS.map(String), datasets: [{
+        label: label, data: annualData,
+        backgroundColor: YEARS.map((_,i) => i>=8&&i<=9 ? 'rgba(248,113,113,0.7)' : 'rgba(201,168,76,0.7)'),
+        borderColor: YEARS.map((_,i) => i>=8&&i<=9 ? '#f87171' : '#C9A84C'),
+        borderWidth: 1, borderRadius: 4
+      }]},
+      options: makeChartOpts({
+        scales: { ...CHART_DEFAULTS.scales,
+          y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+            callback: v => isPct ? v.toFixed(0)+'%' : fmt(v) }}
+        }
+      })
+    });
+  }
+}
+
+function renderDonutChart(region, hotel, yearIdx, monthIdx) {
+  destroyChart('donut');
+  const ctx = document.getElementById('chart-donut').getContext('2d');
+  const keys = ['roomsRevenue','fbRevenue','otherRevenue'];
+  const labels = ['Rooms','F&B','Other'];
+  const values = keys.map(k => sumForSelection(region, hotel, yearIdx, monthIdx, k));
+  const colors = ['#C9A84C','#60a5fa','#4ade80'];
+
+  document.getElementById('chart2-sub').textContent = `Revenue mix · ${YEARS[yearIdx]}`;
+
+  charts['donut'] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors.map(c=>c+'cc'), borderColor: colors, borderWidth: 2 }]},
+    options: makeChartOpts({
+      cutout: '65%',
+      plugins: { ...CHART_DEFAULTS.plugins,
+        tooltip: { ...CHART_DEFAULTS.plugins.tooltip,
+          callbacks: { label: ctx => ctx.label + ': ' + fmt(ctx.raw) + ' (' + (ctx.raw/values.reduce((a,b)=>a+b,0)*100).toFixed(1) + '%)' }
+        }
+      },
+      scales: {}
+    })
+  });
+}
+
+function renderHotelsChart(region, hotel, yearIdx, monthIdx, param) {
+  destroyChart('hotels');
+  const ctx = document.getElementById('chart-hotels').getContext('2d');
+  const label = document.getElementById('f-param').selectedOptions[0].text;
+  const isPct = param.endsWith('Pct');
+  const units = getHotels(region, hotel);
+  const labels = units.map(u => u.hotel.replace('Muthu ','').replace(' (Madeira)',''));
+  const values = units.map(u => sumParam(u.region, u.hotel, yearIdx, monthIdx, param));
+  const bgColors = units.map(u => REGION_COLORS[u.region] + 'bb');
+  const brdColors = units.map(u => REGION_COLORS[u.region]);
+
+  document.getElementById('chart3-title').textContent = `Hotel ${label} Comparison`;
+  document.getElementById('chart3-sub').textContent = `${YEARS[yearIdx]} · ${MONTHS[monthIdx]||'Full Year'}`;
+
+  charts['hotels'] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{
+      label, data: values,
+      backgroundColor: bgColors, borderColor: brdColors, borderWidth: 1.5, borderRadius: 4
+    }]},
+    options: makeChartOpts({
+      indexAxis: labels.length > 8 ? 'y' : 'x',
+      scales: { ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+          callback: v => typeof v === 'number' ? (isPct?v.toFixed(0)+'%':fmt(v)) : v
+        }},
+        x: { ...CHART_DEFAULTS.scales.x, ticks: { ...CHART_DEFAULTS.scales.x.ticks,
+          callback: v => typeof v === 'number' ? (isPct?v.toFixed(0)+'%':fmt(v)) : v
+        }}
+      }
+    })
+  });
+}
+
+function renderHistoryChart() {
+  destroyChart('history');
+  const ctx = document.getElementById('chart-history').getContext('2d');
+  const regions = Object.keys(HOTELS);
+  const datasets = regions.map(r => ({
+    label: r, tension: 0.4, pointRadius: 3, fill: false,
+    borderColor: REGION_COLORS[r],
+    backgroundColor: REGION_COLORS[r]+'44',
+    data: YEARS.map((_,yi) => {
+      const rev = sumForSelection(r, 'ALL', yi, null, 'totalRevenue');
+      const gop = sumForSelection(r, 'ALL', yi, null, 'gop');
+      return rev > 0 ? Math.round(gop/rev*100*10)/10 : 0;
+    })
+  }));
+
+  charts['history'] = new Chart(ctx, {
+    type: 'line',
+    data: { labels: YEARS.map(String), datasets },
+    options: makeChartOpts({
+      scales: { ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+          callback: v => v + '%' }}
+      }
+    })
+  });
+}
+
+function renderAnnualTrend() {
+  destroyChart('annual-trend');
+  const ctx = document.getElementById('chart-annual-trend').getContext('2d');
+  const regions = Object.keys(HOTELS);
+  const datasets = regions.map(r => ({
+    label: r, fill: true, tension: 0.4,
+    borderColor: REGION_COLORS[r],
+    backgroundColor: REGION_COLORS[r]+'22',
+    data: YEARS.map((_,yi) => sumForSelection(r, 'ALL', yi, null, 'totalRevenue'))
+  }));
+
+  charts['annual-trend'] = new Chart(ctx, {
+    type: 'line',
+    data: { labels: YEARS.map(String), datasets },
+    options: makeChartOpts({
+      scales: { ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+          callback: v => fmt(v) }}
+      }
+    })
+  });
+}
+
+function renderTable(region, hotel, yearIdx, monthIdx, param) {
+  const isPct = param.endsWith('Pct');
+  const paramLabel = document.getElementById('f-param').selectedOptions[0].text;
+  const units = getHotels(region, hotel);
+
+  document.getElementById('table-title').textContent = `P&L Detail — ${hotel==='ALL'?(region==='ALL'?'All Hotels':region):hotel}`;
+  document.getElementById('table-sub').textContent = `${paramLabel} · ${YEARS[yearIdx]} · Figures in €000s`;
+
+  // Build headers
+  const thead = document.getElementById('plHead');
+  const tbody = document.getElementById('plBody');
+  let cols = monthIdx !== null ? [MONTHS[monthIdx]] : MONTHS;
+
+  thead.innerHTML = `<tr>
+    <th>Hotel</th>
+    ${cols.map(m=>`<th>${m}</th>`).join('')}
+    <th>TOTAL</th>
+    <th>YoY%</th>
+  </tr>`;
+
+  tbody.innerHTML = '';
+
+  // Group by region
+  const regionGroups = {};
+  units.forEach(u => {
+    if (!regionGroups[u.region]) regionGroups[u.region] = [];
+    regionGroups[u.region].push(u.hotel);
+  });
+
+  Object.entries(regionGroups).forEach(([r, hotels]) => {
+    // Region header row
+    const rhRow = document.createElement('tr');
+    rhRow.className = 'region-header';
+    rhRow.innerHTML = `<td colspan="${cols.length + 3}">◆ ${r}</td>`;
+    tbody.appendChild(rhRow);
+
+    let regionTotals = new Array(cols.length).fill(0);
+    let regionTotal = 0, regionPrevTotal = 0;
+
+    hotels.forEach(h => {
+      const row = document.createElement('tr');
+      const monthVals = monthIdx !== null
+        ? [DATA[r][h][yearIdx][monthIdx][param]]
+        : MONTHS.map((_,mi) => DATA[r][h][yearIdx][mi][param]);
+
+      const total = isPct ? monthVals.reduce((a,b)=>a+b,0)/monthVals.length : monthVals.reduce((a,b)=>a+b,0);
+      const prevTotal = yearIdx > 0
+        ? (isPct
+          ? MONTHS.map((_,mi)=>DATA[r][h][yearIdx-1][monthIdx??mi][param]).reduce((a,b)=>a+b,0) / (monthIdx!==null?1:12)
+          : (monthIdx!==null ? DATA[r][h][yearIdx-1][monthIdx][param] : MONTHS.map((_,mi)=>DATA[r][h][yearIdx-1][mi][param]).reduce((a,b)=>a+b,0)))
+        : 0;
+
+      const yoy = prevTotal > 0 ? ((total-prevTotal)/Math.abs(prevTotal)*100) : null;
+      const yoyStr = yoy !== null ? (yoy>=0?'▲':'▼')+Math.abs(yoy).toFixed(1)+'%' : '—';
+      const yoyClass = yoy === null ? '' : yoy>=0 ? 'td-up' : 'td-down';
+
+      // Accumulate region totals (skip pct)
+      if (!isPct) { monthVals.forEach((v,i)=>{ regionTotals[i]+=v; }); regionTotal+=total; regionPrevTotal+=prevTotal; }
+
+      row.innerHTML = `
+        <td style="padding-left:1.5rem">${h.replace('Muthu ','')}</td>
+        ${monthVals.map(v => `<td>${isPct ? v.toFixed(1)+'%' : fmtRaw(v)}</td>`).join('')}
+        <td class="td-total">${isPct ? total.toFixed(1)+'%' : fmtRaw(Math.round(total))}</td>
+        <td class="${yoyClass}">${yoyStr}</td>
+      `;
+      tbody.appendChild(row);
+    });
+
+    // Region subtotal row
+    if (!isPct && hotels.length > 1) {
+      const rYoY = regionPrevTotal > 0 ? ((regionTotal-regionPrevTotal)/regionPrevTotal*100) : null;
+      const rRow = document.createElement('tr');
+      rRow.style.cssText = 'background:rgba(201,168,76,0.05);font-weight:600;';
+      rRow.innerHTML = `
+        <td style="color:var(--gold);padding-left:0.7rem">Subtotal ${r}</td>
+        ${regionTotals.map(v=>`<td class="td-total">${fmtRaw(v)}</td>`).join('')}
+        <td class="td-total">${fmtRaw(Math.round(regionTotal))}</td>
+        <td class="${rYoY!==null?(rYoY>=0?'td-up':'td-down'):''}">${rYoY!==null?((rYoY>=0?'▲':'▼')+Math.abs(rYoY).toFixed(1)+'%'):'—'}</td>
+      `;
+      tbody.appendChild(rRow);
+    }
+  });
+
+  // Grand total row
+  if (!isPct && units.length > 1) {
+    const gtRow = document.createElement('tr');
+    gtRow.style.cssText = 'background:rgba(201,168,76,0.1);font-weight:700;border-top:2px solid rgba(201,168,76,0.3);';
+    const allVals = monthIdx !== null
+      ? units.map(u => DATA[u.region][u.hotel][yearIdx][monthIdx][param])
+      : null;
+    const monthTotals = cols.map((_,ci) =>
+      units.reduce((s,u) => s + (monthIdx!==null ? DATA[u.region][u.hotel][yearIdx][monthIdx][param] : DATA[u.region][u.hotel][yearIdx][ci][param]), 0)
+    );
+    const grand = monthTotals.reduce((a,b)=>a+b,0);
+    const grandPrev = yearIdx > 0 ? cols.map((_,ci) =>
+      units.reduce((s,u) => s + (monthIdx!==null ? DATA[u.region][u.hotel][yearIdx-1][monthIdx][param] : DATA[u.region][u.hotel][yearIdx-1][ci][param]), 0)
+    ).reduce((a,b)=>a+b,0) : 0;
+    const gYoY = grandPrev > 0 ? ((grand-grandPrev)/grandPrev*100) : null;
+
+    gtRow.innerHTML = `
+      <td style="color:var(--gold)">GRAND TOTAL</td>
+      ${monthTotals.map(v=>`<td class="td-total">${fmtRaw(v)}</td>`).join('')}
+      <td class="td-total">${fmtRaw(Math.round(grand))}</td>
+      <td class="${gYoY!==null?(gYoY>=0?'td-up':'td-down'):''}">${gYoY!==null?((gYoY>=0?'▲':'▼')+Math.abs(gYoY).toFixed(1)+'%'):'—'}</td>
+    `;
+    tbody.appendChild(gtRow);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN RENDER
+═══════════════════════════════════════════════════════ */
+function applyFilters() {
+  const { region, hotel, yearIdx, monthIdx, param } = getFilteredData();
+  renderKPIs(region, hotel, yearIdx, monthIdx, param);
+  renderRegionalSummary(yearIdx, monthIdx, param);
+  renderTrendChart(region, hotel, yearIdx, monthIdx, param);
+  renderDonutChart(region, hotel, yearIdx, monthIdx);
+  renderHotelsChart(region, hotel, yearIdx, monthIdx, param);
+  renderHistoryChart();
+  renderAnnualTrend();
+  renderTable(region, hotel, yearIdx, monthIdx, param);
+}
+
+/* ═══════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════ */
+function init() {
+  // Populate year dropdown (most recent first)
+  const ySel = document.getElementById('f-year');
+  [...YEARS].reverse().forEach((y, i) => {
+    const o = document.createElement('option');
+    o.value = YEARS.length - 1 - i; // index into YEARS array
+    o.textContent = y;
+    if (y === 2024) o.selected = true;
+    ySel.appendChild(o);
+  });
+
+  populateHotelDropdown();
+  applyFilters();
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
